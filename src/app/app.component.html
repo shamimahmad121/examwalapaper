@@ -1,0 +1,15 @@
+<header class="site-header">
+  <a routerLink="/" class="brand">ExamWalaPaper</a>
+  <nav>
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
+    <a routerLink="/about" routerLinkActive="active">About Us</a>
+  </nav>
+</header>
+
+<main>
+  <router-outlet />
+</main>
+
+<footer class="site-footer">
+  &copy; {{ year }} ExamWalaPaper
+</footer>

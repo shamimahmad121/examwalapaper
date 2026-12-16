@@ -1,0 +1,10 @@
+:host { display: flex; flex-direction: column; min-height: 100vh; }
+.site-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 1rem 2rem; background: #1e3a8a; color: #fff;
+}
+.brand { color: #fff; font-weight: 700; font-size: 1.25rem; text-decoration: none; }
+nav a { color: #dbeafe; margin-left: 1.5rem; text-decoration: none; }
+nav a.active, nav a:hover { color: #fff; border-bottom: 2px solid #fff; }
+main { flex: 1; padding: 2rem; max-width: 960px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.site-footer { text-align: center; padding: 1rem; background: #f1f5f9; color: #475569; font-size: .9rem; }
