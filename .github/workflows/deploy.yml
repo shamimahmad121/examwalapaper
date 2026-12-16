@@ -1,0 +1,75 @@
+name: Build and Deploy to AWS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # allows a manual run from the Actions tab
+
+# Required for GitHub -> AWS OIDC login (no AWS keys stored in GitHub)
+permissions:
+  id-token: write
+  contents: read
+
+# Never run two deployments at the same time
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-south-1
+  AWS_ROLE_ARN: arn:aws:iam::205930628121:role/github-actions-examwalapaper-deploy
+  S3_BUCKET: examwalapaper.in
+  CLOUDFRONT_DISTRIBUTION_ID: E2FUSVHWXQDW49
+  BUILD_DIR: dist/examwalapaper/browser
+
+jobs:
+  deploy:
+    name: Build & Deploy
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://examwalapaper.in
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Angular app (production)
+        run: npm run build -- --configuration production
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Upload assets to S3 (long cache, hashed file names)
+        run: |
+          aws s3 sync "$BUILD_DIR" "s3://$S3_BUCKET" \
+            --delete \
+            --exclude "index.html" \
+            --exclude "favicon.ico" \
+            --cache-control "public, max-age=31536000, immutable"
+
+      - name: Upload index.html and favicon to S3 (no cache, names never change)
+        run: |
+          aws s3 sync "$BUILD_DIR" "s3://$S3_BUCKET" \
+            --exclude "*" \
+            --include "index.html" \
+            --include "favicon.ico" \
+            --cache-control "no-cache"
+
+      - name: Invalidate CloudFront cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" \
+            --paths "/*"
